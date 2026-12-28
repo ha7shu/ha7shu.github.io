@@ -1,15 +1,111 @@
 (function () {
   "use strict";
 
-  var cfg = window.PORTFOLIO || {};
   var root = document.documentElement;
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var fine = window.matchMedia("(pointer: fine)").matches;
   var $ = function (id) { return document.getElementById(id); };
 
-  var USERNAME = (cfg.githubUsername || "ha7shu").trim();
-  var SITE_URL = (cfg.siteUrl || "https://ha7shu.github.io").replace(/\/$/, "");
+  var USERNAME = "ha7shu";
+  var SITE_URL = "https://ha7shu.github.io";
   var CACHE_KEY = "gh_major_projects_v5_" + USERNAME.toLowerCase();
   var CACHE_TTL_MS = 20 * 60 * 1000;
+
+  // Site content data
+  var NOTES = [
+    {
+      label: "Languages",
+      tags: ["C", "C++", "JavaScript", "TypeScript", "Python", "Rust", "HTML / CSS", "Bash / Zsh"]
+    },
+    {
+      label: "Tools",
+      tags: ["Linux", "Git", "Node.js", "SQLite", "WebSockets", "Wayland"]
+    },
+    {
+      label: "Currently",
+      text: "Focused on personal projects and open-source contributions—shipping small tools, thoughtful fixes, and clear docs.",
+      sub: "Always open to collaborating"
+    }
+  ];
+
+  var PRINCIPLES = [
+    {
+      title: "Start simple",
+      text: "Ship the smallest clear version first. Add weight only when a real problem earns it."
+    },
+    {
+      title: "Own the edge cases",
+      text: "Reconnection, unicode normalization, battery pacing, and clean failure paths are part of the build."
+    },
+    {
+      title: "Minimal dependencies",
+      text: "Lean binaries, build-free clients, and readable code that stays easy to come back to."
+    },
+    {
+      title: "Tactile polish",
+      text: "Good typography, thoughtful keyboard support, and subtle feedback make small tools a joy to use."
+    }
+  ];
+
+  var PROJECTS = [
+    {
+      title: "waysaver",
+      slug: "waysaver",
+      repo: "waysaver",
+      label: "Rust · Wayland",
+      year: "2026",
+      summary: "Native Wayland screensaver and clock in Rust with four vector faces.",
+      problem: "Wayland lacks an XScreenSaver-style hook for arbitrary screensavers, leaving users on compositors like KDE Plasma 6 and Sway without a lightweight standalone overlay clock.",
+      solution: "Built directly on wlr-layer-shell and ext-idle-notify-v1 (with fractional-scale and viewporter support), honoring MPRIS2 media, D-Bus/logind, and active audio inhibitors with battery-aware 60/30/1 Hz pacing.",
+      highlights: [
+        "Four vector clock faces (seven-seg, minimal, analog, flip) plus 6 presets and countdown timers.",
+        "Interactive waysaver setup wizard with inline Kitty PNG previews and Braille fallback.",
+        "Embedded JetBrains Mono NL Light with 14-locale dates, live config.toml reload, and systemd unit."
+      ],
+      tags: ["Rust", "Wayland", "Linux", "MIT"],
+      sourceUrl: "https://github.com/ha7shu/waysaver",
+      liveUrl: "https://github.com/ha7shu/waysaver/releases",
+      liveLabel: "Releases ↗"
+    },
+    {
+      title: "Bingo",
+      slug: "bingo",
+      repo: "Bingo",
+      label: "Node.js · WebSockets",
+      year: "2026",
+      summary: "Private two-player WebSocket Bingo with invite rooms, chat, and reconnect.",
+      problem: "Quick head-to-head games shouldn't need accounts, matchmaking lobbies, or a heavy frontend bundle just to play with a friend across the internet.",
+      solution: "Paired a Node.js + Express + ws server (in-memory rooms with disk snapshots and heartbeat checks) with a build-free three-file client in vanilla HTML, CSS, and JS.",
+      highlights: [
+        "6-character private rooms, one-click invite links, and kraft-paper cover hiding the opponent's sheet.",
+        "Seamless reconnection restoring seat, board, and turn—plus duplicate-tab handling.",
+        "Optimistic red-ink X marks, pencil scratch audio, room chat with reactions, mutual rematch, and full keyboard play."
+      ],
+      tags: ["Node.js", "WebSockets", "Express", "JavaScript"],
+      sourceUrl: "https://github.com/ha7shu/Bingo",
+      liveUrl: "https://bingo-9k1s.onrender.com/",
+      liveLabel: "Play live ↗"
+    },
+    {
+      title: "def1nitionbot",
+      slug: "def1nitionbot",
+      repo: "def1nitionbot",
+      label: "JavaScript · Telegram Serverless",
+      year: "2026",
+      summary: "Serverless Telegram dictionary bot with Hindi meanings and PDF export.",
+      problem: "Chat dictionary bots often break on slow upstream APIs, cross-reference redirects, missing translations, or require running a dedicated server and webhook.",
+      solution: "Built on Telegram Serverless with built-in SQLite (30-day cached lookups, per-chat history), hedged dual dictionary providers, Wiktionary/Google Hindi fallback, and a zero-dependency PDF writer.",
+      highlights: [
+        "Hedged requests across freedictionaryapi.com and dictionaryapi.dev (second fires after 1.0s).",
+        "Hindi meanings via Wiktionary with Devanagari-validated fallback and retry without re-fetching English.",
+        "Inline mode, /recent, /stats, /clear with confirmation, loop-safe redirects, and /pdf table export."
+      ],
+      tags: ["JavaScript", "Telegram Serverless", "SQLite", "PDF"],
+      sourceUrl: "https://github.com/ha7shu/def1nitionbot",
+      liveUrl: "https://t.me/def1nitionbot",
+      liveLabel: "Try @def1nitionbot ↗"
+    }
+  ];
 
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} }
@@ -32,6 +128,7 @@
     return n;
   }
 
+  // Reject unsafe URL protocols
   function safeUrl(raw, allowRelative) {
     if (typeof raw !== "string") return "";
     var s = raw.trim();
@@ -57,7 +154,6 @@
   function pad2(n) { return n < 10 ? "0" + n : String(n); }
   function slugify(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
 
-  /* ---------- UI Icons ---------- */
   var IA = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" };
   var SUN = svgEl("svg", IA, [["circle", { cx: 12, cy: 12, r: 4 }], ["path", { d: "M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" }]]);
   var MOON = svgEl("svg", IA, [["path", { d: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" }]]);
@@ -66,7 +162,7 @@
   var COPY = svgEl("svg", IA, [["rect", { x: 9, y: 9, width: 11, height: 11, rx: 2 }], ["path", { d: "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" }]]);
   var CHECK = svgEl("svg", IA, [["path", { d: "M20 6L9 17l-5-5" }]]);
 
-  /* ---------- Theme Toggle ---------- */
+  // Theme toggle
   var themeBtn = $("themeToggle");
   var themeMeta = document.querySelector('meta[name="theme-color"]');
 
@@ -99,7 +195,7 @@
   if (mq.addEventListener) mq.addEventListener("change", paintTheme);
   paintTheme();
 
-  /* ---------- Narrow-Mobile Nav Drawer ---------- */
+  // Mobile navigation drawer
   var menuBtn = $("menuToggle");
   var drawer = $("mobileDrawer");
   var menuOpen = false;
@@ -122,7 +218,7 @@
     if (menuOpen && window.innerWidth > 608) setMenu(false);
   });
 
-  /* ---------- Toast & Copy Helper ---------- */
+  // Toast and clipboard copy
   var toastEl = $("toast");
   var toastTimer = 0;
 
@@ -156,47 +252,26 @@
     document.body.removeChild(ta);
   }
 
-  /* ---------- Populate Config Content ---------- */
   $("year").textContent = String(new Date().getFullYear());
-  if (cfg.firstName) $("heroFirst").textContent = cfg.firstName;
-  if (cfg.lastName) $("heroLast").textContent = cfg.lastName;
-  if (cfg.eyebrow) $("heroEyebrow").textContent = cfg.eyebrow;
-  if (cfg.tagline) $("heroTagline").textContent = cfg.tagline;
-  if (cfg.status) $("heroStatus").textContent = cfg.status;
-  if (cfg.aboutLine) $("aboutLine").textContent = cfg.aboutLine;
-  if (cfg.aboutExtra) $("aboutExtra").textContent = cfg.aboutExtra;
-  if (cfg.contactLine) $("contactLine").textContent = cfg.contactLine;
 
-  // Skills marquee (duplicate only when animating; clean wrapped row under reduced motion)
+  // Duplicate marquee items for seamless looping
   (function buildMarquee() {
-    var words = Array.isArray(cfg.marquee) && cfg.marquee.length > 0
-      ? cfg.marquee
-      : ["HTML", "CSS", "JavaScript", "UI Craft", "Accessibility", "Git"];
     var track = $("marqueeTrack");
-    track.textContent = "";
-    [0, 1].forEach(function (copyIdx) {
-      words.forEach(function (w) {
-        var sp = el("span", "", w);
-        var sep = el("i", "", "·");
-        sep.setAttribute("aria-hidden", "true");
-        if (copyIdx === 1) {
-          sp.setAttribute("data-dup", "true");
-          sp.setAttribute("aria-hidden", "true");
-          sep.setAttribute("data-dup", "true");
-        }
-        track.appendChild(sp);
-        track.appendChild(sep);
-      });
+    if (!track || calm) return;
+    Array.prototype.slice.call(track.children).forEach(function (node) {
+      var clone = node.cloneNode(true);
+      clone.setAttribute("data-dup", "true");
+      clone.setAttribute("aria-hidden", "true");
+      track.appendChild(clone);
     });
-    if (!calm) track.classList.add("looping");
+    track.classList.add("looping");
   })();
 
-  // Approach principles
+  // Render approach cards, about notes, and reveal classes
   (function buildPrinciples() {
-    var list = Array.isArray(cfg.principles) ? cfg.principles.filter(function (p) { return p && p.title; }) : [];
     var grid = $("principlesGrid");
     grid.textContent = "";
-    list.forEach(function (p, i) {
+    PRINCIPLES.forEach(function (p, i) {
       var li = el("li", "pr-item reveal rule-reveal");
       li.style.setProperty("--d", (i % 2) * 0.06 + "s");
       li.appendChild(el("span", "pr-num", "(" + pad2(i + 1) + ")"));
@@ -206,64 +281,46 @@
     });
   })();
 
-  // 3-column About notes
   (function buildNotes() {
-    var list = Array.isArray(cfg.notes) ? cfg.notes.filter(function (n) { return n && n.label && n.text; }) : [];
     var grid = $("notesGrid");
     grid.textContent = "";
-    list.forEach(function (item, i) {
+    NOTES.forEach(function (item, i) {
       var col = el("div", "note-col reveal");
       col.style.setProperty("--d", (i * 0.06) + "s");
-      col.appendChild(el("h3", "", item.label));
-      col.appendChild(el("p", "", item.text));
+      var head = el("div", "note-head");
+      head.appendChild(el("h3", "", item.label));
+      head.appendChild(el("span", "note-idx", pad2(i + 1)));
+      col.appendChild(head);
+      if (Array.isArray(item.tags)) {
+        var ul = el("ul", "note-tags");
+        item.tags.forEach(function (t) { ul.appendChild(el("li", "", t)); });
+        col.appendChild(ul);
+      } else if (item.text) {
+        col.appendChild(el("p", "", item.text));
+        if (item.sub) col.appendChild(el("p", "note-sub", item.sub));
+      }
       grid.appendChild(col);
     });
   })();
 
-  // Compact supporting builds index
-  (function buildOtherProjects() {
-    var list = Array.isArray(cfg.otherProjects) ? cfg.otherProjects.filter(function (p) { return p && p.title; }) : [];
-    var wrap = $("otherWrap");
+  (function initOtherProjects() {
     var ul = $("otherList");
-    if (!list.length) { wrap.hidden = true; return; }
+    if (!ul) return;
     ul.classList.add("rule-reveal");
-    ul.textContent = "";
-    list.forEach(function (p, i) {
-      var li = el("li", "reveal");
+    Array.prototype.forEach.call(ul.children, function (li, i) {
+      li.classList.add("reveal");
       li.style.setProperty("--d", (i * 0.06) + "s");
-      var href = safeUrl(p.url || p.liveUrl);
-      var a = makeLink(href || "#work", "", "", !!href);
-      a.appendChild(el("span", "ot-name", p.title));
-      a.appendChild(el("span", "ot-desc", p.description || ""));
-      a.appendChild(el("span", "ot-stack", p.stack || ""));
-      var arr = el("span", "ot-arr", "↗");
-      arr.setAttribute("aria-hidden", "true");
-      a.appendChild(arr);
-      li.appendChild(a);
-      ul.appendChild(li);
     });
-    wrap.hidden = false;
   })();
 
-  // Extra socials
-  if (Array.isArray(cfg.socials) && cfg.socials.length > 0) {
-    var extra = $("extraSocials");
-    cfg.socials.forEach(function (s) {
-      var href = safeUrl(s && s.url);
-      if (!href || !s.label) return;
-      extra.appendChild(el("span", "sep", "·"));
-      extra.appendChild(makeLink(href, s.label + " ↗", "copy-link", true));
-    });
-  }
-
-  /* ---------- Email Obfuscation & Copy Icon Feedback ---------- */
+  // Decode email on interaction and handle copy feedback
   function decodeEmail(b64) {
     try { return atob(b64).split("").reverse().join(""); } catch (e) { return ""; }
   }
 
   function armMail(a) {
     if (a.getAttribute("data-armed")) return;
-    var m = decodeEmail(cfg.encodedEmail || a.getAttribute("data-mail") || "");
+    var m = decodeEmail(a.getAttribute("data-mail") || "");
     if (m && m.indexOf("@") > 0) { a.setAttribute("href", "mailto:" + m); a.setAttribute("data-armed", "1"); }
   }
 
@@ -288,7 +345,7 @@
 
   setCopyVisual(copyIcon, false);
   copyBtn.addEventListener("click", function () {
-    var m = decodeEmail(cfg.encodedEmail || copyBtn.getAttribute("data-mail-copy") || "");
+    var m = decodeEmail(copyBtn.getAttribute("data-mail-copy") || "");
     if (!m) return;
     clearTimeout(copyTimer);
     copyText(m, "Email copied", function (ok) {
@@ -302,7 +359,45 @@
     });
   });
 
-  /* ---------- Word-by-Word Scroll Reveal for About Statement ---------- */
+  // Split hero headline and subtitle into animatable spans
+  var heroTitleEl = $("heroTitle");
+  var heroSubEl = document.querySelector(".hero-sub");
+  var heroLetters = [];
+  if (!calm && heroTitleEl) {
+    var lineEls = heroTitleEl.querySelectorAll(".hero-line");
+    var fullName = [];
+    var charIdx = 0;
+    Array.prototype.forEach.call(lineEls, function (line) {
+      var text = line.textContent;
+      fullName.push(text);
+      line.textContent = "";
+      line.classList.add("split");
+      line.setAttribute("aria-hidden", "true");
+      text.split("").forEach(function (chr, li) {
+        var ch = el("span", "ch", chr);
+        ch.style.setProperty("--i", String(charIdx++));
+        line.appendChild(ch);
+        if (li > 0) heroLetters.push({ el: ch, x: 0, y: 0, w: 400, wr: 400 });
+      });
+    });
+    heroTitleEl.setAttribute("aria-label", fullName.join(" "));
+  }
+
+  if (!calm && heroSubEl) {
+    var subWords = heroSubEl.textContent.trim().split(/\s+/);
+    heroSubEl.textContent = "";
+    heroSubEl.classList.add("split");
+    subWords.forEach(function (word, i) {
+      var mask = el("span", "hw");
+      var inner = el("span", "hwi", word);
+      inner.style.setProperty("--i", String(i));
+      mask.appendChild(inner);
+      heroSubEl.appendChild(mask);
+      if (i < subWords.length - 1) heroSubEl.appendChild(document.createTextNode(" "));
+    });
+  }
+
+  // Split about headline into words for scroll fade
   var aboutLineEl = $("aboutLine");
   var scrubWords = [];
   if (!calm && aboutLineEl) {
@@ -317,12 +412,11 @@
     aboutLineEl.classList.add("scrub-ready");
   }
 
-  /* ---------- Scroll Progress, Word Reveal, Sliding Nav Indicator & Bottom-of-Page Active State ---------- */
+  // Hero parallax, word reveal, and active nav indicator
   var topbar = $("topbar");
   var primaryNav = $("primaryNav");
   var heroCopy = $("heroCopy");
   var heroIndexWrap = $("heroIndexWrap");
-  var progressBar = $("progressBar");
   var floatTop = $("floatTop");
   var floatPct = $("floatPct");
   var navLinks = Array.prototype.slice.call(primaryNav.querySelectorAll("a"));
@@ -331,6 +425,10 @@
   var activeIdx = -1;
   var lastPct = -1;
   var scrollQueued = false;
+
+  function heroOffset(sy, vh) {
+    return Math.min(sy, vh * 1.1) * 0.055;
+  }
 
   if (floatTop) {
     floatTop.addEventListener("click", function () {
@@ -374,7 +472,6 @@
     var pct = Math.round(ratio * 100);
 
     topbar.classList.toggle("scrolled", y > 36);
-    if (progressBar) progressBar.style.transform = "scaleX(" + ratio.toFixed(4) + ")";
     if (pct !== lastPct) {
       lastPct = pct;
       if (floatPct) floatPct.textContent = pct + "%";
@@ -383,7 +480,7 @@
 
     if (!calm) {
       if (y < vh * 1.1) {
-        if (heroCopy) heroCopy.style.transform = "translate3d(0," + (y * 0.055).toFixed(1) + "px,0)";
+        if (heroCopy) heroCopy.style.transform = "translate3d(0," + heroOffset(y, vh).toFixed(1) + "px,0)";
         if (heroIndexWrap) heroIndexWrap.style.transform = "translate3d(0," + (y * 0.03).toFixed(1) + "px,0)";
       }
       if (scrubWords.length > 0 && aboutLineEl) {
@@ -424,7 +521,135 @@
   window.addEventListener("resize", function () { placeIndicator(true); queueScroll(); });
   onScrollFrame();
 
-  /* ---------- Accessible Project Detail Sheet (inert + focus trap + deep-linking) ---------- */
+  // Pointer-proximity font-weight swell on headline letters (matches commit 25e2123)
+  if (!calm && fine && heroLetters.length > 0) {
+    var BASE_W = 400, PEAK_W = 540;
+    var M = { px: 0, py: 0, inside: false, intro: false, run: false, radius: 120 };
+
+    function measureHeroLetters() {
+      if (!heroTitleEl) return;
+      M.radius = (parseFloat(getComputedStyle(heroTitleEl).fontSize) || 120) * 0.9;
+      if (!M.intro) return;
+      var sy = window.scrollY;
+      var off = heroOffset(sy, window.innerHeight || 800);
+      heroLetters.forEach(function (it) {
+        var b = it.el.getBoundingClientRect();
+        it.x = b.left + b.width / 2;
+        it.y = b.top + sy - off + b.height / 2;
+      });
+    }
+
+    function motionFrame() {
+      M.run = false;
+      var busy = false;
+      var sy = window.scrollY;
+      var vh = window.innerHeight || 800;
+      var off = heroOffset(sy, vh);
+      var active = M.inside && sy < vh;
+
+      for (var i = 0; i < heroLetters.length; i++) {
+        var it = heroLetters[i];
+        var tg = BASE_W;
+        if (active) {
+          var d = Math.hypot(M.px - it.x, M.py - (it.y - sy + off));
+          var k = Math.max(0, 1 - d / M.radius);
+          tg = BASE_W + (PEAK_W - BASE_W) * k * k * (3 - 2 * k);
+        }
+        it.w += (tg - it.w) * 0.14;
+        if (Math.abs(tg - it.w) > 0.4) {
+          busy = true;
+        } else {
+          it.w = tg;
+        }
+        var rw = Math.round(it.w / 8) * 8;
+        if (rw !== it.wr) {
+          it.el.style.fontWeight = String(rw);
+          it.wr = rw;
+        }
+      }
+
+      if (busy) kickMotion();
+    }
+
+    function kickMotion() {
+      if (!M.run) {
+        M.run = true;
+        requestAnimationFrame(motionFrame);
+      }
+    }
+
+    function enableHeroMeasure() {
+      if (M.intro) return;
+      M.intro = true;
+      measureHeroLetters();
+      kickMotion();
+    }
+
+    heroLetters[heroLetters.length - 1].el.addEventListener("animationend", enableHeroMeasure, { once: true });
+    setTimeout(enableHeroMeasure, 1900);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { measureHeroLetters(); });
+    }
+
+    window.addEventListener("pointermove", function (e) {
+      if (e.pointerType === "touch") return;
+      M.px = e.clientX;
+      M.py = e.clientY;
+      M.inside = true;
+      kickMotion();
+    }, { passive: true });
+    root.addEventListener("mouseleave", function () { M.inside = false; kickMotion(); });
+    window.addEventListener("resize", function () { measureHeroLetters(); kickMotion(); });
+  }
+
+  // Magnetic pointer pull on primary buttons and icon controls
+  function bindMagnetic(node, strength) {
+    if (calm || !fine || !node) return;
+    node.addEventListener("pointermove", function (e) {
+      if (e.pointerType === "touch") return;
+      var r = node.getBoundingClientRect();
+      var dx = Math.max(-6, Math.min(6, (e.clientX - (r.left + r.width / 2)) * strength));
+      var dy = Math.max(-6, Math.min(6, (e.clientY - (r.top + r.height / 2)) * strength));
+      node.style.setProperty("--tx", dx.toFixed(1) + "px");
+      node.style.setProperty("--ty", dy.toFixed(1) + "px");
+    });
+    node.addEventListener("pointerleave", function () {
+      node.style.removeProperty("--tx");
+      node.style.removeProperty("--ty");
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".pill"), function (p) { bindMagnetic(p, 0.14); });
+
+  // Subtle 3D tilt and cursor spotlight on project cards
+  function bindCardTilt(card) {
+    if (calm || !fine || !card) return;
+    card.addEventListener("pointerenter", function (e) {
+      if (e.pointerType === "touch") return;
+      card.classList.add("tilting");
+    });
+    card.addEventListener("pointermove", function (e) {
+      if (e.pointerType === "touch") return;
+      var r = card.getBoundingClientRect();
+      var x = e.clientX - r.left;
+      var y = e.clientY - r.top;
+      var u = r.width ? x / r.width : 0.5;
+      var v = r.height ? y / r.height : 0.5;
+      card.style.setProperty("--mx", x.toFixed(1) + "px");
+      card.style.setProperty("--my", y.toFixed(1) + "px");
+      card.style.setProperty("--rx", ((0.5 - v) * 5.5).toFixed(2) + "deg");
+      card.style.setProperty("--ry", ((u - 0.5) * 6.5).toFixed(2) + "deg");
+    });
+    function resetTilt() {
+      card.classList.remove("tilting");
+      card.style.removeProperty("--rx");
+      card.style.removeProperty("--ry");
+    }
+    card.addEventListener("pointerleave", resetTilt);
+    card.addEventListener("pointercancel", resetTilt);
+  }
+
+  // Project detail dialog, focus trap, and hash deep-linking
   var sheetWrap = $("sheetWrap");
   var sheet = $("sheet");
   var sheetClose = $("sheetClose");
@@ -469,7 +694,6 @@
     $("sheetTitle").textContent = item.title;
     $("sheetDesc").textContent = item.summary || "View the repository on GitHub for source code, updates, and documentation.";
 
-    // Optional mini case-study blocks
     var caseEl = $("sheetCase");
     caseEl.textContent = "";
     var hasCase = false;
@@ -536,6 +760,7 @@
       });
     });
     act.appendChild(cp);
+    Array.prototype.forEach.call(act.querySelectorAll(".pill"), function (p) { bindMagnetic(p, 0.14); });
 
     setBackgroundInert(true);
     sheetWrap.hidden = false;
@@ -599,7 +824,7 @@
     }
   }
 
-  /* ---------- Major Projects + Stale-While-Revalidate GitHub Enrichment ---------- */
+  // Merge GitHub repo metadata with local project data
   function normalizeKey(s) {
     return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
   }
@@ -613,8 +838,7 @@
       byNorm[normalizeKey(r.name)] = r;
     });
 
-    var list = Array.isArray(cfg.projects) ? cfg.projects.filter(function (p) { return p && p.title; }) : [];
-    return list.map(function (p) {
+    return PROJECTS.map(function (p) {
       var key = String(p.repo || p.title).toLowerCase();
       var m = byExact[key] || byNorm[normalizeKey(key)] || null;
       var tags = Array.isArray(p.tags) && p.tags.length > 0 ? p.tags.slice() : [];
@@ -724,6 +948,7 @@
 
       card.appendChild(grid);
       card.addEventListener("click", function () { openSheet(item, idx); });
+      bindCardTilt(card);
       workList.appendChild(card);
     });
 
@@ -731,7 +956,7 @@
     onScrollFrame();
   }
 
-  // Upgrade static HTML fallback immediately, then hydrate from cache / GitHub API.
+  // Render from cache first, then refresh from GitHub API
   var staleRaw = lsGet(CACHE_KEY) || ssGet(CACHE_KEY);
   var freshCache = false;
   if (staleRaw) {

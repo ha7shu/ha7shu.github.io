@@ -2,6 +2,7 @@
   var root = document.documentElement;
   root.classList.add("js");
 
+  // Apply saved theme before first paint
   try {
     var saved = localStorage.getItem("theme");
     if (saved === "dark" || saved === "light") {
@@ -9,7 +10,7 @@
     }
   } catch (e) {}
 
-  // Frame-buster (GitHub Pages does not support HTTP X-Frame-Options or frame-ancestors headers)
+  // Prevent embedding in iframes
   try {
     if (window.self !== window.top) {
       root.style.display = "none";
